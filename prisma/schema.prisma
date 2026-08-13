@@ -1,0 +1,440 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum EstadoUsuario {
+  ACTIVO
+  INACTIVO
+  BLOQUEADO
+}
+
+model Empresa {
+  id        String  @id @default(cuid())
+  nombre    String
+  ruc       String  @unique
+  telefono  String?
+  email     String?
+  direccion String?
+  activo    Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sucursales Sucursal[]
+  usuarios   Usuario[]
+  clientes   Cliente[]
+  drivers    Driver[]
+  vehicles   Vehicle[]
+  orders     Order[]
+}
+
+model Sucursal {
+  id        String @id @default(cuid())
+  empresaId String
+
+  nombre    String
+  direccion String
+  telefono  String?
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+
+  usuarios Usuario[]
+  drivers  Driver[]
+  vehicles Vehicle[]
+  orders   Order[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Usuario {
+  id String @id @default(cuid())
+
+  empresaId  String
+  sucursalId String?
+
+  nombre   String
+  apellido String
+
+  email    String @unique
+  password String
+
+  telefono String?
+  activo   Boolean @default(true)
+
+  estado EstadoUsuario @default(ACTIVO)
+
+  empresa  Empresa   @relation(fields: [empresaId], references: [id])
+  sucursal Sucursal? @relation(fields: [sucursalId], references: [id])
+
+  roles UsuarioRol[]
+
+  orderHistory OrderHistory[]
+
+  driver Driver?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Rol {
+  id String @id @default(cuid())
+
+  nombre      String  @unique
+  descripcion String?
+
+  usuarios UsuarioRol[]
+
+  permisos RolPermiso[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Cliente {
+  id String @id @default(cuid())
+
+  empresaId String
+
+  nombre   String
+  apellido String?
+
+  documento String? @unique
+  telefono  String
+  email     String?
+
+  activo Boolean @default(true)
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+
+  direcciones DireccionCliente[]
+  orders      Order[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Permiso {
+  id String @id @default(cuid())
+
+  nombre      String  @unique
+  descripcion String?
+
+  roles RolPermiso[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model UsuarioRol {
+  id String @id @default(cuid())
+
+  usuarioId String
+  rolId     String
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  rol     Rol     @relation(fields: [rolId], references: [id], onDelete: Cascade)
+
+  @@unique([usuarioId, rolId])
+}
+
+model RolPermiso {
+  id String @id @default(cuid())
+
+  rolId     String
+  permisoId String
+
+  rol     Rol     @relation(fields: [rolId], references: [id], onDelete: Cascade)
+  permiso Permiso @relation(fields: [permisoId], references: [id], onDelete: Cascade)
+
+  @@unique([rolId, permisoId])
+}
+
+model DireccionCliente {
+  id String @id @default(cuid())
+
+  clienteId String
+
+  alias      String
+  direccion  String
+  referencia String?
+
+  distrito String
+  ciudad   String
+
+  latitud  Float?
+  longitud Float?
+
+  principal Boolean @default(false)
+
+  cliente Cliente @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([clienteId])
+}
+
+enum EstadoDriver {
+  DISPONIBLE
+  OCUPADO
+  DESCANSO
+  INACTIVO
+}
+
+enum TipoVehiculo {
+  MOTO
+  AUTO
+  CAMIONETA
+  VAN
+  CAMION
+  BICICLETA
+}
+
+enum EstadoVehiculo {
+  DISPONIBLE
+  EN_RUTA
+  MANTENIMIENTO
+  INACTIVO
+}
+
+model Driver {
+  id String @id @default(cuid())
+
+  empresaId  String
+  sucursalId String?
+
+  nombres   String
+  apellidos String
+
+  dni String @unique
+
+  telefono String
+
+  licencia String @unique
+
+  categoriaLicencia String
+
+  fechaVencimientoLicencia DateTime
+
+  estado EstadoDriver @default(DISPONIBLE)
+
+  activo Boolean @default(true)
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+
+  sucursal Sucursal? @relation(fields: [sucursalId], references: [id])
+
+  usuarioId String?  @unique
+  usuario   Usuario? @relation(fields: [usuarioId], references: [id])
+
+  // Vehículo asignado (opcional)
+  vehiculoId String? @unique
+
+  vehiculo Vehicle? @relation(fields: [vehiculoId], references: [id])
+
+  orders Order[]
+
+  tracking OrderTracking[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([empresaId])
+  @@index([sucursalId])
+  @@index([vehiculoId])
+}
+
+model Vehicle {
+  id String @id @default(cuid())
+
+  empresaId  String
+  sucursalId String?
+
+  placa String @unique
+
+  marca  String
+  modelo String
+
+  anio Int?
+
+  color String?
+
+  tipo TipoVehiculo
+
+  capacidadKg Float?
+
+  soat            String?
+  revisionTecnica String?
+
+  vencimientoSoat     DateTime?
+  vencimientoRevision DateTime?
+
+  estado EstadoVehiculo @default(DISPONIBLE)
+
+  activo Boolean @default(true)
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+
+  sucursal Sucursal? @relation(fields: [sucursalId], references: [id])
+
+  conductor Driver?
+  orders    Order[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([empresaId])
+  @@index([sucursalId])
+}
+
+enum EstadoOrden {
+  PENDIENTE
+  ASIGNADO
+  EN_CAMINO
+  ENTREGADO
+  CANCELADO
+}
+
+enum MetodoPago {
+  EFECTIVO
+  YAPE
+  PLIN
+  TRANSFERENCIA
+  TARJETA
+  CONTRA_ENTREGA
+}
+
+model Order {
+  id String @id @default(cuid())
+
+  codigo String @unique
+
+  empresaId  String
+  sucursalId String?
+
+  clienteId String
+
+  driverId String?
+
+  vehicleId String?
+
+  empresa Empresa @relation(fields: [empresaId], references: [id])
+
+  sucursal Sucursal? @relation(fields: [sucursalId], references: [id])
+
+  cliente Cliente @relation(fields: [clienteId], references: [id])
+
+  driver Driver? @relation(fields: [driverId], references: [id])
+
+  vehicle Vehicle? @relation(fields: [vehicleId], references: [id])
+
+  direccionEntrega String
+
+  referencia String?
+
+  distrito String?
+
+  ciudad String?
+
+  latitud Float?
+
+  longitud Float?
+
+  monto Decimal @db.Decimal(10, 2)
+
+  metodoPago MetodoPago
+
+  estado EstadoOrden @default(PENDIENTE)
+
+  observaciones String?
+
+  fechaEntrega DateTime?
+
+  history OrderHistory[]
+
+  tracking OrderTracking?
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+
+  @@index([empresaId])
+  @@index([clienteId])
+  @@index([driverId])
+  @@index([vehicleId])
+  @@index([estado])
+  @@index([createdAt])
+}
+
+model OrderHistory {
+  id String @id @default(cuid())
+
+  orderId   String
+  usuarioId String?
+
+  estadoAnterior EstadoOrden?
+  estadoNuevo    EstadoOrden
+
+  comentario String?
+
+  createdAt DateTime @default(now())
+
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  usuario Usuario? @relation(fields: [usuarioId], references: [id])
+
+  @@index([orderId])
+  @@index([usuarioId])
+  @@index([createdAt])
+}
+
+enum EstadoTracking {
+  ACTIVO
+  FINALIZADO
+}
+
+model OrderTracking {
+  id String @id @default(cuid())
+
+  orderId  String @unique
+  driverId String
+
+  estado EstadoTracking @default(ACTIVO)
+
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  order  Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  driver Driver @relation(fields: [driverId], references: [id])
+
+  locations TrackingLocation[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([driverId])
+}
+
+model TrackingLocation {
+  id String @id @default(cuid())
+
+  trackingId String
+
+  latitud  Float
+  longitud Float
+
+  velocidad Float?
+  precision Float?
+
+  createdAt DateTime @default(now())
+
+  tracking OrderTracking @relation(fields: [trackingId], references: [id], onDelete: Cascade)
+
+  @@index([trackingId])
+  @@index([createdAt])
+}
