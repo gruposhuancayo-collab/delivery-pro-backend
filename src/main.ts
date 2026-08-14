@@ -1,39 +1,14 @@
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { readFileSync } from 'fs';
-import { join } from 'path';
 
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, {
-    httpsOptions: {
-      key: readFileSync(
-        join(
-          process.cwd(),
-          'certs',
-          '192.168.0.145+2-key.pem',
-        ),
-      ),
-      cert: readFileSync(
-        join(
-          process.cwd(),
-          'certs',
-          '192.168.0.145+2.pem',
-        ),
-      ),
-    },
-  });
+  const app = await NestFactory.create(AppModule);
 
   app.enableCors({
-    origin: [
-      'http://localhost:3001',
-      'https://localhost:3001',
-
-      'http://192.168.0.145:3001',
-      'https://192.168.0.145:3001',
-    ],
+    origin: true,
     credentials: true,
   });
 
@@ -62,17 +37,15 @@ async function bootstrap() {
     document,
   );
 
-  await app.listen(3000, '0.0.0.0');
+  const port = Number(process.env.PORT) || 3000;
+
+  await app.listen(port, '0.0.0.0');
 
   console.log('===================================');
   console.log('🚀 DELIVERY PRO ERP');
   console.log('===================================');
-  console.log(
-    'API: https://192.168.0.145:3000',
-  );
-  console.log(
-    'Swagger: https://192.168.0.145:3000/api',
-  );
+  console.log(`API: http://0.0.0.0:${port}`);
+  console.log(`Swagger: http://0.0.0.0:${port}/api`);
   console.log('===================================');
 }
 
