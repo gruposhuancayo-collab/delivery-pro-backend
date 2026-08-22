@@ -11,31 +11,60 @@ import { UpdateDriverDto } from './dto/update-driver.dto';
 
 @Injectable()
 export class DriversService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+  ) {}
 
   async create(dto: CreateDriverDto) {
-    const existeDni = await this.prisma.driver.findUnique({
-      where: {
-        dni: dto.dni,
-      },
-    });
+    const existeDni =
+      await this.prisma.driver.findUnique({
+        where: {
+          dni: dto.dni,
+        },
+      });
 
     if (existeDni) {
-      throw new ConflictException('El DNI ya existe');
+      throw new ConflictException(
+        'El DNI ya existe',
+      );
     }
 
-    const existeLicencia = await this.prisma.driver.findUnique({
-      where: {
-        licencia: dto.licencia,
-      },
-    });
+    const existeLicencia =
+      await this.prisma.driver.findUnique({
+        where: {
+          licencia: dto.licencia,
+        },
+      });
 
     if (existeLicencia) {
-      throw new ConflictException('La licencia ya existe');
+      throw new ConflictException(
+        'La licencia ya existe',
+      );
     }
 
     return this.prisma.driver.create({
-      data: dto,
+      data: {
+        empresaId: dto.empresaId,
+        sucursalId: dto.sucursalId,
+
+        nombres: dto.nombres,
+        apellidos: dto.apellidos,
+        dni: dto.dni,
+        telefono: dto.telefono,
+
+        licencia: dto.licencia,
+        categoriaLicencia:
+          dto.categoriaLicencia,
+
+        fechaVencimientoLicencia:
+          new Date(
+            dto.fechaVencimientoLicencia,
+          ),
+
+        estado: dto.estado,
+        activo: dto.activo,
+      },
+
       include: {
         empresa: true,
         sucursal: true,
@@ -56,27 +85,47 @@ export class DriversService {
   }
 
   async findOne(id: string) {
-    const driver = await this.prisma.driver.findUnique({
-      where: { id },
-      include: {
-        empresa: true,
-        sucursal: true,
-      },
-    });
+    const driver =
+      await this.prisma.driver.findUnique({
+        where: { id },
+
+        include: {
+          empresa: true,
+          sucursal: true,
+        },
+      });
 
     if (!driver) {
-      throw new NotFoundException('Driver no encontrado');
+      throw new NotFoundException(
+        'Driver no encontrado',
+      );
     }
 
     return driver;
   }
 
-  async update(id: string, dto: UpdateDriverDto) {
+  async update(
+    id: string,
+    dto: UpdateDriverDto,
+  ) {
     await this.findOne(id);
 
     return this.prisma.driver.update({
       where: { id },
-      data: dto,
+
+      data: {
+        ...dto,
+
+        ...(dto.fechaVencimientoLicencia
+          ? {
+              fechaVencimientoLicencia:
+                new Date(
+                  dto.fechaVencimientoLicencia,
+                ),
+            }
+          : {}),
+      },
+
       include: {
         empresa: true,
         sucursal: true,
