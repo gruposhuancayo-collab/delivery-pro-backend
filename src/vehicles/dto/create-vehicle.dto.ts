@@ -20,6 +20,10 @@ export class CreateVehicleDto {
   @IsString()
   sucursalId?: string;
 
+  @IsOptional()
+  @IsString()
+  conductorId?: string;
+
   @IsString()
   placa: string;
 
