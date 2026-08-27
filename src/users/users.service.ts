@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   ConflictException,
+  BadRequestException,
 } from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service';
@@ -50,32 +51,97 @@ export class UsersService {
         10,
       );
 
-    const usuario =
-      await this.prisma.usuario.create({
-        data: {
-          nombre: createUserDto.nombre,
-          apellido: createUserDto.apellido,
-          email: createUserDto.email,
-          password,
-          telefono:
-            createUserDto.telefono,
-          empresaId:
-            createUserDto.empresaId,
-          sucursalId:
-            createUserDto.sucursalId,
+    // Verificar conductor antes de crear el usuario
+    if (createUserDto.driverId) {
+      const driver =
+        await this.prisma.driver.findUnique({
+          where: {
+            id: createUserDto.driverId,
+          },
+        });
+
+      if (!driver) {
+        throw new NotFoundException(
+          'El conductor no existe',
+        );
+      }
+
+      if (
+        driver.empresaId !==
+        createUserDto.empresaId
+      ) {
+        throw new BadRequestException(
+          'El conductor no pertenece a esta empresa',
+        );
+      }
+
+      if (driver.usuarioId) {
+        throw new ConflictException(
+          'El conductor ya tiene un usuario vinculado',
+        );
+      }
+    }
+
+    const resultado =
+      await this.prisma.$transaction(
+        async (tx) => {
+          const usuario =
+            await tx.usuario.create({
+              data: {
+                nombre:
+                  createUserDto.nombre,
+
+                apellido:
+                  createUserDto.apellido,
+
+                email:
+                  createUserDto.email,
+
+                password,
+
+                telefono:
+                  createUserDto.telefono,
+
+                empresaId:
+                  createUserDto.empresaId,
+
+                sucursalId:
+                  createUserDto.sucursalId,
+              },
+
+              include: {
+                empresa: true,
+                sucursal: true,
+              },
+            });
+
+          // Vincular usuario con conductor
+          if (
+            createUserDto.driverId
+          ) {
+            await tx.driver.update({
+              where: {
+                id:
+                  createUserDto.driverId,
+              },
+
+              data: {
+                usuarioId:
+                  usuario.id,
+              },
+            });
+          }
+
+          return usuario;
         },
-        include: {
-          empresa: true,
-          sucursal: true,
-        },
-      });
+      );
 
     const {
-      password: _,
-      ...resultado
-    } = usuario;
+      password: _password,
+      ...usuarioSinPassword
+    } = resultado;
 
-    return resultado;
+    return usuarioSinPassword;
   }
 
   async findAll() {
@@ -84,15 +150,19 @@ export class UsersService {
         include: {
           empresa: true,
           sucursal: true,
+          driver: true,
         },
+
         orderBy: {
           createdAt: 'desc',
         },
       });
 
     return usuarios.map(
-      ({ password, ...usuario }) =>
-        usuario,
+      ({
+        password,
+        ...usuario
+      }) => usuario,
     );
   }
 
@@ -102,9 +172,11 @@ export class UsersService {
         where: {
           id,
         },
+
         include: {
           empresa: true,
           sucursal: true,
+          driver: true,
         },
       });
 
@@ -149,6 +221,7 @@ export class UsersService {
       where: {
         id,
       },
+
       data: {
         password,
       },

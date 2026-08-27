@@ -4,25 +4,26 @@ import {
   IsString,
   MinLength,
 } from 'class-validator';
+
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateUserDto {
   @ApiProperty({
-    example: 'Carlos',
+    example: 'Maria',
   })
   @IsString()
   @MinLength(2)
   nombre: string;
 
   @ApiProperty({
-    example: 'Ramirez',
+    example: 'Tuscano Perez',
   })
   @IsString()
   @MinLength(2)
   apellido: string;
 
   @ApiProperty({
-    example: 'admin@shinhwa.pe',
+    example: 'mari@shinhwa.pe',
   })
   @IsEmail()
   email: string;
@@ -43,7 +44,7 @@ export class CreateUserDto {
   telefono?: string;
 
   @ApiProperty({
-    example: 'cms84u6k50000tqh40keodqbx',
+    example: 'cmsxps7ib0000f31g9k3bhahs',
     description: 'ID de la empresa',
   })
   @IsString()
@@ -58,4 +59,15 @@ export class CreateUserDto {
   @IsOptional()
   @IsString()
   sucursalId?: string;
+
+  @ApiProperty({
+    example: 'ID_DEL_CONDUCTOR',
+    required: false,
+    nullable: true,
+    description:
+      'ID del conductor que se vinculará al usuario',
+  })
+  @IsOptional()
+  @IsString()
+  driverId?: string;
 }
