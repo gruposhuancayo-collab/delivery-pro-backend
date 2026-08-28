@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+
 import {
   IsBoolean,
   IsDateString,
@@ -64,4 +65,14 @@ export class CreateDriverDto {
   @IsOptional()
   @IsBoolean()
   activo?: boolean;
+
+  @ApiProperty({
+    required: false,
+    nullable: true,
+    description:
+      'ID del usuario vinculado al conductor',
+  })
+  @IsOptional()
+  @IsString()
+  usuarioId?: string;
 }
